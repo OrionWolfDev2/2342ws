@@ -1,0 +1,22 @@
+name: Run main.py
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:  # permite ejecutarlo manualmente desde la pestaña Actions
+
+jobs:
+  run-main:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Ejecutar main.py
+        run: python main.py
