@@ -3,7 +3,7 @@ name: Run main.py
 on:
   push:
     branches: [ main, master ]
-  workflow_dispatch:  # ejecución manual desde la pestaña Actions
+  workflow_dispatch:
 
 jobs:
   run-main:
@@ -19,7 +19,7 @@ jobs:
           python-version: '3.x'
 
       - name: Instalar dependencias
-        run: pip install requests
+        run: pip install requests websocket-client
 
       - name: Ejecutar main.py
         run: python main.py
