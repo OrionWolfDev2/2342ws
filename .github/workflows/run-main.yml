@@ -3,7 +3,7 @@ name: Run main.py
 on:
   push:
     branches: [ main, master ]
-  workflow_dispatch:  # permite ejecutarlo manualmente desde la pestaña Actions
+  workflow_dispatch:  # ejecución manual desde la pestaña Actions
 
 jobs:
   run-main:
@@ -17,6 +17,9 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.x'
+
+      - name: Instalar dependencias
+        run: pip install requests
 
       - name: Ejecutar main.py
         run: python main.py
