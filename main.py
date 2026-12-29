@@ -6,7 +6,7 @@ from todus import AuthClient
 auth = AuthClient()
 ct = str(uuid.uuid4())          # mismo token en reserve y register
 
-phone = input("Teléfono (8 dígitos): ").strip()
+phone = "50321300"
 
 print("Solicitando SMS...", flush=True)
 auth.reserve(phone, client_token=ct)
