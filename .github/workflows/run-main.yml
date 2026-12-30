@@ -1,4 +1,33 @@
-name: Run main.py
+name: Run Go Attack
+
+on:
+  workflow_dispatch:        # Ejecución manual desde la pestaña "Actions"
+  # push:
+  #   branches: [ main ]    # Descomenta si quieres que se ejecute en cada push
+
+jobs:
+  run-attack:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'          # Ajusta a la versión de tu go.mod
+          cache: true
+
+      - name: Descargar dependencias
+        run: go mod download
+
+      - name: Ejecutar ataque
+        run: go run main.go attack
+        env:
+          # Pasa aquí cualquier variable de entorno que necesite tu programa
+          TARGET: ${{ secrets.TARGET_URL }}
+          TOKEN: ${{ secrets.API_TOKEN }}name: Run main.py
 
 on:
   push:
