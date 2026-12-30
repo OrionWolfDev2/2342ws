@@ -1,22 +1,26 @@
 name: Run Go Attack
 
 on:
-  workflow_dispatch:        # Ejecución manual desde la pestaña "Actions"
-  # push:
-  #   branches: [ main ]    # Descomenta si quieres que se ejecute en cada push
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   run-attack:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout del repositorio
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Configurar Go
         uses: actions/setup-go@v5
         with:
-          go-version: '1.22'          # Ajusta a la versión de tu go.mod
+          go-version: '1.22'
           cache: true
 
       - name: Descargar dependencias
@@ -25,30 +29,5 @@ jobs:
       - name: Ejecutar ataque
         run: go run main.go attack
         env:
-          # Pasa aquí cualquier variable de entorno que necesite tu programa
           TARGET: ${{ secrets.TARGET_URL }}
-          TOKEN: ${{ secrets.API_TOKEN }}name: Run main.py
-
-on:
-  push:
-    branches: [ main, master ]
-  workflow_dispatch:
-
-jobs:
-  run-main:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout del repositorio
-        uses: actions/checkout@v4
-
-      - name: Configurar Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.x'
-
-      - name: Instalar dependencias
-        run: pip install requests websocket-client
-
-      - name: Ejecutar main.py
-        run: python main.py
+          TOKEN: ${{ secrets.API_TOKEN }}
