@@ -30,4 +30,4 @@ jobs:
           fi
 
       - name: Ejecutar ataque
-        run: python main.py attack
+        run: python main.py
