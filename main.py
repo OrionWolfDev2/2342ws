@@ -22,7 +22,7 @@ import aiohttp
 import requests
 
 # FIX: cambia esto por la IP pública o dominio real de tu VPS
-AUTH = "https://TU_IP_O_DOMINIO_DEL_VPS:8080"
+AUTH = "https://auth.todus.cu"
 VERSION = "21846"
 UA = ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
@@ -36,8 +36,8 @@ S = requests.Session()
 S.headers.update({
     "Content-Type": "application/octet-stream",
     "X-Requested-With": "XMLHttpRequest",
-    "Origin": AUTH,
-    "Referer": AUTH + "/",
+    "Origin": "https://web.todus.cu",
+    "Referer": "web.todus.cu/",
     "User-Agent": UA,
 })
 if DEFECTO_CERT_SELF_SIGNED:
