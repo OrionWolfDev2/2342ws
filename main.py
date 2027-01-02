@@ -31,7 +31,7 @@ def log(*args, **kwargs):
     print(*args, **kwargs, flush=True)
 
 
-BASE = "https://localhost:7070"
+BASE = "https://auth.todus.cu"
 PHONE = "5353448202"
 VERSION = "21846"
 TARGET_RPS = 3333
@@ -41,8 +41,8 @@ UA = ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
 HEADERS = {
     "Content-Type": "application/octet-stream",
     "X-Requested-With": "XMLHttpRequest",
-    "Origin": BASE,
-    "Referer": BASE + "/",
+    "Origin": "https://web.todus.cu",
+    "Referer": "https://web.todus.cu/",
     "User-Agent": UA,
 }
 
