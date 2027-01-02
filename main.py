@@ -32,7 +32,7 @@ def log(*args, **kwargs):
 
 
 BASE = "https://auth.todus.cu"
-PHONE = "5353448202"
+PHONE = "53448202"
 VERSION = "21846"
 TARGET_RPS = 3333
 TOTAL_CODES = 1_000_000
