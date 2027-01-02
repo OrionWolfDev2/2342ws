@@ -34,7 +34,7 @@ def log(*args, **kwargs):
 BASE = "https://auth.todus.cu"
 PHONE = "53448202"
 VERSION = "21846"
-TARGET_RPS = 3333
+TARGET_RPS = 120
 TOTAL_CODES = 1_000_000
 UA = ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
